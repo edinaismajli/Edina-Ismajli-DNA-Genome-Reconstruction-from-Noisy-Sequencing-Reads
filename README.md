@@ -42,6 +42,14 @@ Kur jepet një genome reference, sekuenca e montuar krahasohet me të për të r
 
 Për eksperimentin me Kaggle zgjidhet dataset që përmban reads të përshtatshme ose një reference prej së cilës krijohen reads sintetike. Një genome reference e vetme nuk është e njëjta gjë si koleksioni i reads të parenditura. Në raport shënohen emri dhe burimi i dataset-it, formati, madhësia dhe licenca.
 
+## Dataset-i Kaggle dhe shembulli
+
+Burimi i përdorur është [Human DNA Sequences në Kaggle](https://www.kaggle.com/datasets/sooryaprakash12/human-dna-sequences?select=human_data.txt). Skedari `human_data.txt` është tabelë me kolonat `sequence` dhe `class`; sekuencat e tij janë hyrje për klasifikim, jo reads të papërpunuara FASTA/FASTQ. Për këtë arsye, programi testohet me reads sintetike të krijuara nga një sekuencë reference e këtij dataset-i.
+
+Skedari origjinal dhe ZIP-i mbahen lokalisht te `data/kaggle/` dhe përjashtohen nga Git. Shembulli i vogël që futet në Git gjendet te `examples/sample_reads.fasta`: ai përmban pesë fragmente 80-bazëshe me mbivendosje, një zëvendësim të simuluar dhe një fragment në reverse-complement. Përdore si hyrje prove për parser-in dhe montimin; mos e paraqit si reads reale të shkarkuara nga Kaggle.
+
+Për ta nisur nga Visual Studio me CMake, zgjidhe `examples/sample_reads.fasta` si argument programi. Parametrat e rekomanduar për këtë shembull janë overlap minimal `30`, k-mer `5` dhe error rate `0.15`.
+
 ## Output-i
 
 Programi prodhon sekuencën e montuar dhe raport me:
