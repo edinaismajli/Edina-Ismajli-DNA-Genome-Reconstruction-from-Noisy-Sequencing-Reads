@@ -16,6 +16,7 @@
     <ProjectGuid>{A0DBCF24-5674-4AAE-93EF-1ACFC32F1267}</ProjectGuid>
     <RootNamespace>DNAGenomeReconstruction</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <TargetName>dna_assembler</TargetName>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
@@ -32,15 +33,26 @@
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <LocalDebuggerCommandArguments>examples\sample_reads.fasta 30 5 0.15 output_sample.fasta</LocalDebuggerCommandArguments>
+    <LocalDebuggerWorkingDirectory>$(ProjectDir)</LocalDebuggerWorkingDirectory>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <LocalDebuggerCommandArguments>examples\sample_reads.fasta 30 5 0.15 output_sample.fasta</LocalDebuggerCommandArguments>
+    <LocalDebuggerWorkingDirectory>$(ProjectDir)</LocalDebuggerWorkingDirectory>
+  </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ConformanceMode>true</ConformanceMode>
+      <PreprocessorDefinitions>NOMINMAX;_CRT_SECURE_NO_WARNINGS;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
+      <AdditionalDependencies>psapi.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -48,21 +60,51 @@
       <WarningLevel>Level3</WarningLevel>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
+      <Optimization>MaxSpeed</Optimization>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ConformanceMode>true</ConformanceMode>
+      <PreprocessorDefinitions>NOMINMAX;_CRT_SECURE_NO_WARNINGS;_CONSOLE;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalDependencies>psapi.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="main.cpp" />
     <ClCompile Include="Algorithms.cpp" />
+    <ClCompile Include="assembler.cpp" />
+    <ClCompile Include="consensus.cpp" />
+    <ClCompile Include="dna_utils.cpp" />
+    <ClCompile Include="evaluate.cpp" />
+    <ClCompile Include="kmer_index.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="mapper.cpp" />
+    <ClCompile Include="output.cpp" />
+    <ClCompile Include="overlap.cpp" />
+    <ClCompile Include="overlap_graph.cpp" />
+    <ClCompile Include="read_parser.cpp" />
+    <ClCompile Include="simulator.cpp" />
+    <ClCompile Include="stats.cpp" />
+    <ClCompile Include="variants.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Algorithms.h" />
+    <ClInclude Include="assembler.h" />
+    <ClInclude Include="consensus.h" />
+    <ClInclude Include="dna_utils.h" />
+    <ClInclude Include="evaluate.h" />
+    <ClInclude Include="kmer_index.h" />
+    <ClInclude Include="mapper.h" />
+    <ClInclude Include="output.h" />
+    <ClInclude Include="overlap.h" />
+    <ClInclude Include="overlap_graph.h" />
+    <ClInclude Include="read_parser.h" />
+    <ClInclude Include="simulator.h" />
+    <ClInclude Include="stats.h" />
+    <ClInclude Include="variants.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

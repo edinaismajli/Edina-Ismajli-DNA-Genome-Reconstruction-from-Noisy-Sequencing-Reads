@@ -2,15 +2,25 @@
 Debug/
 Release/
 x64/
+build/
+out/
 *.user
 *.exe
 *.o
-out/
+*.obj
 
 # Të dhënat e mëdha të Kaggle mbahen lokalisht dhe nuk futen në Git.
 data/
 output/
+output_sample.fasta
+assembly.fasta
+experiments/work/
+dna_tests_tmp/
+__pycache__/
 *.fastq
 *.fastq.gz
 *.fq
 *.fq.gz
+
+# Shembujt e vegjël futen në Git.
+!examples/**/*.fastq
