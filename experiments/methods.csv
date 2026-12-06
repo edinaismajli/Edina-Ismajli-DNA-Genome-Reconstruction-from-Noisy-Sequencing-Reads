@@ -1,0 +1,7 @@
+Gabimi,Metoda,Contigs,Gjenomi %,Edit distance,F1,Koha (s)
+0%,greedy,1,99.90,10,1.000,2.9
+0%,debruijn,1,99.81,19,1.000,2.3
+1%,greedy,1,99.98,5,1.000,9.4
+1%,debruijn,2,99.51,76,0.960,4.8
+3%,greedy,1,99.97,4,1.000,14.9
+3%,debruijn,13,95.72,598,0.952,7.0

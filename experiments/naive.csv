@@ -1,0 +1,9 @@
+Reads,Metoda,Çifte të krahasuara,Koha e mbivendosjeve (s),Contigs,Edit distance
+202,indeks,2757,0.33,1,3
+202,naive,19900,0.82,1,3
+409,indeks,5812,0.72,1,9
+409,naive,79800,2.59,1,9
+815,indeks,11681,1.52,1,5
+815,naive,319600,8.98,1,5
+1637,indeks,23344,3.05,1,18
+1637,naive,1279200,33.85,1,18
