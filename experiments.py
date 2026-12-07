@@ -88,7 +88,7 @@ def scalability():
               ['Reads', 'Gjenomi', 'Çifte të krahasuara', 'Të gjitha çiftet', 'Koha (s)', 'Memoria (MB)',
                'Contigs', 'Edit distance', 'F1 mutacionet'])
     if LARGE:
-        # 30x, reads ~150 bp: 1,000,000 bp produces about 200,000 reads.
+
         sizes = [2500, 5000, 10000, 20000, 40000, 80000, 200000, 500000, 1000000]
     else:
         sizes = [2500, 5000, 10000] if QUICK else [2500, 5000, 10000, 20000, 40000, 80000]

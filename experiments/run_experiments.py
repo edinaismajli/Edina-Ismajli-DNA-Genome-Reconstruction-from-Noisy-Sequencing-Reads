@@ -1,5 +1,5 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
+
+
 """Eksperimentet e projektit (kërkesa 7 dhe metrikat e detyrës).
 
 Çdo eksperiment: simulate -> assemble (me reference) -> evaluate. Metrikat merren nga
@@ -38,7 +38,7 @@ ALL_EXPERIMENTS = [
 ]
 
 
-# ----------------------------------------------------------------------------- ndihmës
+
 
 def find_binary(explicit):
     if explicit:
@@ -159,7 +159,7 @@ class Runner(object):
         return row
 
 
-# ----------------------------------------------------------------------- eksperimentet
+
 
 def base_sim(length, error=0.01, seed=1, **more):
     sim = {"genome-length": length, "coverage": 30, "error-rate": error, "seed": seed}
@@ -169,7 +169,7 @@ def base_sim(length, error=0.01, seed=1, **more):
 
 
 def exp_scalability(runner, quick):
-    # 30x me reads 150 bp: reads ~ gjatësia / 5 -> nga 1 mijë deri në 400 mijë reads.
+
     sizes = [5000, 25000, 100000, 250000] if quick else [5000, 25000, 100000, 250000, 500000, 1000000, 2000000]
     rows = []
     for index, size in enumerate(sizes):
@@ -224,8 +224,8 @@ def exp_threshold(runner, quick):
 
 
 def exp_divergence(runner, quick):
-    # Kopjet e një përsëritjeje që ndryshojnë 5% duken si mbivendosje me gabime: pragu i
-    # gabimit vendos nëse ato ndahen (mutacion/variant) apo bashkohen (zhurmë).
+
+
     datasets = [
         ("perseritje 10x2000 div 0.05", base_sim(200000, seed=705, repeats=10, repeat_length=2000, repeat_divergence=0.05)),
         ("pa perseritje, gabim 1%", base_sim(100000, error=0.01, seed=502)),
@@ -313,7 +313,7 @@ def exp_kaggle(runner, quick, path, select_all):
     return rows
 
 
-# ------------------------------------------------------------------------ raportimi
+
 
 def mb(value):
     return "%.1f" % (float(value) / (1024.0 * 1024.0))
@@ -324,7 +324,7 @@ def pct(value):
 
 
 def ed(row):
-    # Edit distance i saktë; nëse kalon kufirin e llogaritjes së saktë, vlerësimi nga rreshtimi.
+
     value = row["eval.edit_distance"]
     if value is None or value < 0:
         return u"≈%s" % row["eval.edit_distance_estimate"]
@@ -781,7 +781,7 @@ def main():
     }
     if not os.path.isdir(args.results):
         os.makedirs(args.results)
-    # Eksperimentet që nuk u ekzekutuan tani merren nga CSV-të ekzistuese (raport i plotë).
+
     meta["ran"] = [name for name in selected if results.get(name)]
     meta["loaded"] = []
     for name in ALL_EXPERIMENTS:

@@ -21,7 +21,7 @@ def merge_sort(items, key=lambda x: x):
         if key(right[j]) < key(left[i]):
             result.append(right[j])
             j += 1
-        else:                       # në barazim merret i majti: renditje e qëndrueshme
+        else:
             result.append(left[i])
             i += 1
     result.extend(left[i:])

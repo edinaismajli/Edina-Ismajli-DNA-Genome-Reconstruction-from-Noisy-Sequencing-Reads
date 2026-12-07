@@ -54,7 +54,7 @@ def read_sequences(path):
             seq, qual = lines[i + 1].strip(), lines[i + 3].strip()
             if len(seq) != len(qual):
                 continue
-            # Fshihen bazat që nuk janë A/C/G/T/N, bashkë me cilësinë e tyre.
+
             kept = [(b, q) for b, q in zip(seq.upper().replace('U', 'T'), qual) if b in 'ACGTN']
             records.append((name, ''.join(b for b, q in kept), [ord(q) - 33 for b, q in kept]))
     elif '\t' in lines[0]:

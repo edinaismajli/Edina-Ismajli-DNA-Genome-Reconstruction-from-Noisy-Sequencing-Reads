@@ -4,8 +4,8 @@ from collections import Counter, namedtuple
 
 from algorithms import median
 
-# Brinja e grafit: fundi i read-it `source` përputhet me fillimin e read-it `target`.
-# target_end = ku mbaron mbivendosja në `target` (pjesa e re e target-it fillon aty).
+
+
 Edge = namedtuple('Edge', 'source target length errors target_end')
 
 
@@ -47,36 +47,36 @@ def align(a, b, shift, band, mode='overlap'):
     """
     m, n = len(a), len(b)
     free_ends = mode == 'overlap'
-    lo = -shift - band               # diagonalja e parë e brezit
+    lo = -shift - band
     width = 2 * band + 1
-    NEG = -10 ** 9                   # qelizë e paarritshme
-    moves = bytearray((m + 1) * width)   # nga erdhi çdo qelizë: 0 fillim, 1 diag, 2 lart, 3 majtas
+    NEG = -10 ** 9
+    moves = bytearray((m + 1) * width)
     previous = [NEG] * width
     best_score, best_i, best_j = NEG, -1, -1
     for i in range(m + 1):
         current = [NEG] * width
-        # Brenda brezit merren vetëm qelizat që janë brenda tabelës: 0 <= j <= n.
+
         x_first = max(0, -i - lo)
         x_last = min(width - 1, n - i - lo)
         a_char = a[i - 1] if i > 0 else ''
         for x in range(x_first, x_last + 1):
-            j = i + lo + x           # kolona e qelizës (i, j); x = (j - i) - lo
+            j = i + lo + x
             if i == 0 or j == 0:
-                if free_ends or j == i:          # qeliza e fillimit (pikët 0)
+                if free_ends or j == i:
                     current[x] = 0
                     continue
             score, move = NEG, 0
-            if i > 0 and j > 0 and previous[x] > NEG:                    # nga (i-1, j-1)
+            if i > 0 and j > 0 and previous[x] > NEG:
                 score = previous[x] + (1 if a_char == b[j - 1] else -1)
                 move = 1
-            if i > 0 and x + 1 < width and previous[x + 1] - 1 > score:  # nga (i-1, j)
+            if i > 0 and x + 1 < width and previous[x + 1] - 1 > score:
                 score, move = previous[x + 1] - 1, 2
-            if x > 0 and current[x - 1] - 1 > score:                     # nga (i, j-1)
+            if x > 0 and current[x - 1] - 1 > score:
                 score, move = current[x - 1] - 1, 3
             current[x] = score
             moves[i * width + x] = move
-        # Qelizat ku rreshtimi mund të mbarojë: rreshti i fundit (i = m), dhe me skaje të lira
-        # edhe kolona e fundit (j = n).
+
+
         if i == m:
             for x in range(x_first, x_last + 1):
                 if current[x] > best_score:
@@ -86,7 +86,7 @@ def align(a, b, shift, band, mode='overlap'):
         previous = current
     if best_i < 0:
         return None
-    # Kthimi mbrapsht (traceback): nga qeliza më e mirë ndjekim drejtimet deri te fillimi.
+
     i, j = best_i, best_j
     ops = []
     while True:
@@ -190,7 +190,7 @@ def find_overlaps(reads, k, step, min_overlap, max_error_rate, min_shared=2, nai
     n = len(reads)
     index = build_index(reads, k, step)
     removed = remove_repeats(index)
-    per_read = []                       # vetëm për metodën naive: k-mer-at e çdo read-i veç e veç
+    per_read = []
     if naive:
         per_read = [build_index([seq], k, step) for seq in reads]
         for lookup in per_read:
@@ -198,20 +198,25 @@ def find_overlaps(reads, k, step, min_overlap, max_error_rate, min_shared=2, nai
                 del lookup[kmer]
     edges, contained = [], [False] * n
     stats = {'pairs_compared': 0, 'verified': 0, 'dovetails': 0, 'containments': 0,
-             'length_sum': 0, 'identity_sum': 0.0}
+             'length_sum': 0, 'identity_sum': 0.0, 'kmer_lookups': 0, 'kmer_hits': 0}
     for i in range(n):
         a = reads[i]
         if naive:
             candidates = []
-            for j in range(i + 1, n):   # çdo çift: krahasohen k-mer-at e të dy reads
+            for j in range(i + 1, n):
                 stats['pairs_compared'] += 1
-                votes = count_shifts(a, k, per_read[j])   # indeksi i vetëm read-it j (sekuenca 0)
+                votes = count_shifts(a, k, per_read[j])
+                stats['kmer_lookups'] += max(0, len(a) - k + 1)
+                stats['kmer_hits'] += sum(votes.values())
                 for _, shift, count in best_shifts(votes, min_shared):
                     candidates.append((j, shift, count))
         else:
             if contained[i]:
                 continue
-            candidates = best_shifts(count_shifts(a, k, index), min_shared, i + 1)
+            votes = count_shifts(a, k, index)
+            stats['kmer_lookups'] += max(0, len(a) - k + 1)
+            stats['kmer_hits'] += sum(votes.values())
+            candidates = best_shifts(votes, min_shared, i + 1)
             stats['pairs_compared'] += len(candidates)
         for j, shift, votes in candidates:
             if contained[i]:
@@ -229,7 +234,7 @@ def find_overlaps(reads, k, step, min_overlap, max_error_rate, min_shared=2, nai
                 continue
             stats['length_sum'] += length
             stats['identity_sum'] += 1 - errors / length
-            a_inside = a_start == 0 and a_end == len(a)   # a rreshtohet i tëri
+            a_inside = a_start == 0 and a_end == len(a)
             b_inside = b_start == 0 and b_end == len(b)
             if a_inside and (not b_inside or len(a) < len(b)):
                 contained[i] = True
@@ -237,10 +242,10 @@ def find_overlaps(reads, k, step, min_overlap, max_error_rate, min_shared=2, nai
             elif b_inside:
                 contained[j] = True
                 stats['containments'] += 1
-            elif b_start == 0 and a_end == len(a):        # fundi i a = fillimi i b
+            elif b_start == 0 and a_end == len(a):
                 edges.append(Edge(i, j, length, errors, b_end))
                 stats['dovetails'] += 1
-            elif a_start == 0 and b_end == len(b):        # fundi i b = fillimi i a
+            elif a_start == 0 and b_end == len(b):
                 edges.append(Edge(j, i, length, errors, a_end))
                 stats['dovetails'] += 1
     edges = [e for e in edges if not contained[e.source] and not contained[e.target]]

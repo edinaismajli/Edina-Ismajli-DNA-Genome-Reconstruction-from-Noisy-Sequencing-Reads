@@ -77,13 +77,13 @@ def make_reads(rng, genome, coverage=30, read_length=150, error_rate=0.01, rc_fr
     good = sum(phred_to_error(q) for q in range(30, 41)) / 11
     bad = sum(phred_to_error(q) for q in range(5, 11)) / 6
     bad_fraction = min(1.0, max(0.0, (error_rate - good) / (bad - good)))
-    segment = 2000                      # mbulimi ndryshon ±50% për segmente me 2000 baza
+    segment = 2000
     weights = [1 + coverage_variation * (2 * rng.random() - 1) for _ in range(len(genome) // segment + 1)]
     reads, truth = [], []
     count = int(round(coverage * len(genome) / read_length))
     for number in range(1, count + 1):
         length = max(60, min(3 * read_length, int(round(rng.gauss(read_length, read_length / 5)))))
-        while True:                     # fillimi i read-it, sipas peshave të mbulimit
+        while True:
             start = rng.randrange(len(genome) - length + 1)
             if rng.random() * max(weights) <= weights[start // segment]:
                 break
@@ -99,20 +99,20 @@ def make_reads(rng, genome, coverage=30, read_length=150, error_rate=0.01, rc_fr
                 qual.append(q)
                 continue
             kind = rng.random()
-            if kind < 0.15:                 # fshirje: baza humbet
+            if kind < 0.15:
                 continue
-            if kind < 0.30:                 # inserim: një bazë e tepërt para bazës së vërtetë
+            if kind < 0.30:
                 seq.append(rng.choice(BASES))
                 qual.append(q)
                 seq.append(base)
                 qual.append(rng.randint(30, 40))
-            else:                           # zëvendësim
+            else:
                 seq.append(other_base(rng, base))
                 qual.append(q)
         name = 'read_%06d' % number
         reads.append((name, ''.join(seq), qual))
         truth.append((name, start, start + length, '-' if reverse else '+'))
-        if rng.random() < duplicate_rate:   # dublikatë (p.sh. nga PCR): e njëjta kopje
+        if rng.random() < duplicate_rate:
             reads.append((name + '_dup', ''.join(seq), list(qual)))
             truth.append((name + '_dup', start, start + length, '-' if reverse else '+'))
     return reads, truth

@@ -37,20 +37,20 @@ def evaluate(contigs, genome, k=15):
             insertions += ops.count('I')
             deletions += ops.count('D')
             if number > 0:
-                # Kërcim mes dy pjesëve të njëpasnjëshme të të njëjtit contig: bashkim i gabuar.
+
                 previous = pieces[number - 1]
                 if abs((r_start - previous[3]) - (c_start - previous[1])) > 1000:
                     misassemblies += 1
         unaligned += len(contig) - aligned
-    covered, end = 0, -1                    # gjatësia e bashkimit të intervaleve
+    covered, end = 0, -1
     for start, stop in sorted(intervals):
         if stop > end:
             covered += stop - max(start, end)
             end = stop
     overlap_twice = sum(stop - start for start, stop in intervals) - covered
     columns = matches + mismatches + insertions + deletions
-    # Edit distance sipas rreshtimit: gabimet brenda rreshtimit + bazat e origjinalit që mungojnë
-    # + bazat e contigs pa vend + bazat e origjinalit që dalin dy herë (contigs që mbivendosen).
+
+
     distance = mismatches + insertions + deletions + (len(genome) - covered) + unaligned + overlap_twice
     lengths = [len(c) for c in contigs]
     return {

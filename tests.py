@@ -87,14 +87,14 @@ def align_brute(a, b, mode):
     return best
 
 
-# --------------------------------------------------------------------------- testet
+
 
 def test_sorting_and_numbers():
     rng = random.Random(1)
     for _ in range(100):
         values = [rng.randrange(50) for _ in range(rng.randrange(60))]
         assert merge_sort(values) == sorted(values)
-    pairs = [(rng.randrange(3), i) for i in range(50)]           # e qëndrueshme
+    pairs = [(rng.randrange(3), i) for i in range(50)]
     ordered = merge_sort(pairs, key=lambda p: p[0])
     assert all(x[1] < y[1] for x, y in zip(ordered, ordered[1:]) if x[0] == y[0])
     assert median([5, 1, 3]) == 3 and median([4, 1, 3, 2]) == 2.5
@@ -121,7 +121,7 @@ def test_align():
     rng = random.Random(3)
     for _ in range(400):
         a = random_dna(rng, rng.randint(1, 30))
-        b = mutate(rng, a[rng.randrange(len(a)):], 2) + random_dna(rng, rng.randrange(8)) if rng.random() < 0.6 \
+        b = mutate(rng, a[rng.randrange(len(a)):], 2) + random_dna(rng, rng.randrange(8)) if rng.random() < 0.6\
             else random_dna(rng, rng.randint(1, 30))
         b = b or 'A'
         mode = rng.choice(['overlap', 'prefix'])
@@ -138,7 +138,7 @@ def test_index_and_candidates():
     sequences = [random_dna(rng, 200) for _ in range(30)]
     index = build_index(sequences, 13, 3)
     query = list(sequences[7][50:170])
-    query[30] = 'A' if query[30] != 'A' else 'C'                 # dy gabime
+    query[30] = 'A' if query[30] != 'A' else 'C'
     query[90] = 'A' if query[90] != 'A' else 'C'
     found = best_shifts(count_shifts(''.join(query), 13, index), 2)
     assert (7, -50) in [(target, shift) for target, shift, votes in found]
@@ -163,21 +163,21 @@ def test_orientation_and_paths():
     oriented, flipped, conflicts = orient_reads(reads, 15, 4)
     assert conflicts == 0
     first_forward = oriented[0] in genome
-    assert all((r in genome) == first_forward for r in oriented)  # të gjitha në të njëjtin drejtim
+    assert all((r in genome) == first_forward for r in oriented)
     edges, contained, stats = find_overlaps(oriented, 15, 4, 30, 0.10)
     paths = greedy_paths(len(oriented), edges, [True] * len(oriented))
     assert len(paths) == 1
     result = spell(paths[0], oriented)
     assert result in (genome[:len(result)], reverse_complement(genome[:len(result)]))
-    few = oriented[:7]                                            # rruga e saktë: 7! = 5040 renditje
+    few = oriented[:7]
     e2, c2, s2 = find_overlaps(few, 15, 4, 30, 0.10)
     path, total, tried = exact_path(list(range(7)), e2)
     assert tried == 5040 and spell(path, few) == spell(greedy_paths(7, e2, [True] * 7)[0], few)
 
 
 def test_greedy_is_not_always_optimal():
-    # Brinjët: a->b 10, b->c 3, a->c 9, c->b 9. Greedy merr a->b dhe pastaj b->c (13);
-    # zgjidhja optimale është a->c->b (18).
+
+
     edges = [Edge(0, 1, 10, 0, 0), Edge(1, 2, 3, 0, 0), Edge(0, 2, 9, 0, 0), Edge(2, 1, 9, 0, 0)]
     greedy = greedy_paths(3, edges, [True] * 3)
     assert sum(e.length for path in greedy for r, e in path[1:]) == 13
@@ -190,7 +190,7 @@ def test_debruijn_euler():
     genome = random_dna(rng, 3000)
     reads = [genome[s:s + 100] for s in range(0, 2901, 10)]
     contigs, stats = debruijn_assemble(reads, 25, min_count=1)
-    assert contigs == [genome]                                     # një rrugë Euleri = gjenomi
+    assert contigs == [genome]
     assert stats['branching'] == 0 and stats['unbalanced'] == 2
 
 
@@ -203,10 +203,10 @@ def test_consensus_corrects_errors():
         read = ''.join(b if rng.random() > 0.01 else rng.choice('ACGT') for b in genome[start:start + 150])
         reads.append(('r%d' % r, reverse_complement(read) if r % 2 else read, None))
     draft = list(genome)
-    for p in (300, 900, 1500, 2100):                              # 4 zëvendësime
+    for p in (300, 900, 1500, 2100):
         draft[p] = 'A' if draft[p] != 'A' else 'C'
-    draft.insert(1200, 'G')                                       # 1 inserim
-    del draft[2500]                                               # 1 fshirje
+    draft.insert(1200, 'G')
+    del draft[2500]
     contigs, support = polish([''.join(draft)], reads)
     assert contigs[0] == genome
     assert support['mapped'] == 400 and not support['mixed']
@@ -215,8 +215,8 @@ def test_consensus_corrects_errors():
 def test_mutations_against_reference():
     rng = random.Random(9)
     reference = random_dna(rng, 3000)
-    contig = reference[:500] + ('A' if reference[500] != 'A' else 'C') + reference[501:1500] + 'GGT' + \
-        reference[1500:2500] + reference[2504:]                  # SNP, INS (3 baza), DEL (4 baza)
+    contig = reference[:500] + ('A' if reference[500] != 'A' else 'C') + reference[501:1500] + 'GGT' +\
+        reference[1500:2500] + reference[2504:]
     mutations, covered = call_mutations([reverse_complement(contig)], reference, None)
     kinds = sorted((m['type'], len(m['ref']), len(m['alt'])) for m in mutations)
     assert kinds == [('DEL', 4, 0), ('INS', 0, 3), ('SNP', 1, 1)]
@@ -230,7 +230,7 @@ def test_evaluation():
     edited = genome[:2000] + 'T' + genome[2000:6000] + genome[6002:]
     result = evaluate([reverse_complement(edited)], genome)
     assert result['edit_distance'] == 3 and result['misassemblies'] == 0
-    chimera = genome[:3000] + genome[6000:9000]                    # dy pjesë larg njëra-tjetrës
+    chimera = genome[:3000] + genome[6000:9000]
     assert evaluate([chimera], genome)['misassemblies'] == 1
     assert n50([100, 50, 30, 20]) == 100 and n50([40, 30, 20, 10]) == 30
     truth = [(100, 'SNP', 'A', 'C', 'PASS'), (500, 'DEL', 'AA', '', 'PASS')]
@@ -246,7 +246,7 @@ def test_simulator():
     assert len(genome) == len(reference) + sum(len(alt) - len(ref) for pos, kind, ref, alt in mutations)
     reads, truth = make_reads(rng, genome, coverage=10, error_rate=0.03)
     expected = sum(phred_to_error(q) for name, seq, qual in reads for q in qual) / sum(len(s) for _, s, _ in reads)
-    assert abs(expected - 0.03) < 0.006                            # cilësitë janë të kalibruara
+    assert abs(expected - 0.03) < 0.006
 
 
 def test_read_files():

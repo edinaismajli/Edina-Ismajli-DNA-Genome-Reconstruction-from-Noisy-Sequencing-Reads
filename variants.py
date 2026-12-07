@@ -13,7 +13,8 @@ from dna_utils import reverse_complement
 from overlap import align, best_shifts, build_index, count_shifts
 
 WINDOW = 1000
-SLACK = 40       # sa baza mund të zhvendoset dritarja (inserime/fshirje)
+SLACK = 40
+MAX_REFERENCE_ERROR_RATE = 0.08
 
 
 def choose_orientation(contig, index, k):
@@ -38,24 +39,25 @@ def align_to_reference(contig, reference, index, k):
         window = query[start:start + WINDOW]
         result = None
         if piece is not None:
-            # Vazhdimi: dritarja fillon aty ku mbaroi e mëparshmja në reference.
+
             ref_part = reference[piece[3]:piece[3] + len(window) + SLACK]
             if ref_part:
                 result = align(window, ref_part, 0, SLACK, mode='prefix')
-            if result is not None and result[4] <= 5 + 0.15 * len(window):
+            if result is not None and result[4] <= 5 + MAX_REFERENCE_ERROR_RATE * len(window):
                 piece[1] = start + result[1]
                 piece[3] = piece[3] + result[3]
                 piece[4] += result[5]
                 continue
-            pieces.append(piece)            # vazhdimi dështoi: kërkojmë vend të ri
+            pieces.append(piece)
             piece = None
-        # Ankorimi: k-mer-at e dritares gjejnë vendin e saj në reference.
+
         found = best_shifts(count_shifts(window, k, index), 3)
         if not found:
             continue
         target, shift, votes = max(found, key=lambda t: t[2])
         result = align(window, reference, shift, SLACK)
-        if result is None or result[1] - result[0] < min(len(window), 100) or result[4] > 5 + 0.15 * len(window):
+        if (result is None or result[1] - result[0] < min(len(window), 100)
+                or result[4] > 5 + MAX_REFERENCE_ERROR_RATE * len(window)):
             continue
         a_start, a_end, b_start, b_end, errors, ops = result
         piece = [start + a_start, start + a_end, b_start, b_end, ops]
@@ -78,7 +80,7 @@ def call_mutations(contigs, reference, support, k=15):
         query = contig if forward else reverse_complement(contig)
         L = len(contig)
 
-        def original(i):                    # pozicioni në contig-un siç ruhet (votat janë aty)
+        def original(i):
             return i if forward else L - 1 - i
 
         def votes_at(i):
@@ -94,10 +96,13 @@ def call_mutations(contigs, reference, support, k=15):
                 if ops[p] == 'M':
                     i, j, p = i + 1, j + 1, p + 1
                     continue
-                # Blloku i ndryshimeve: zgjatet sa kohë ndryshimi i radhës vjen pas < 5 përputhjesh.
+
                 block_i, block_j, end_i, end_j = i, j, i, j
+                block_has_indel = False
                 while p < len(ops):
                     if ops[p] != 'M':
+                        if ops[p] in 'ID':
+                            block_has_indel = True
                         if ops[p] != 'D':
                             i += 1
                         if ops[p] != 'I':
@@ -114,52 +119,60 @@ def call_mutations(contigs, reference, support, k=15):
                     break
                 i, j = end_i, end_j
                 ref_part, alt_part = reference[block_j:end_j], query[block_i:end_i]
-                while ref_part and alt_part and ref_part[-1] == alt_part[-1]:   # bazat e njëjta në fund
+                while ref_part and alt_part and ref_part[-1] == alt_part[-1]:
                     ref_part, alt_part = ref_part[:-1], alt_part[:-1]
                 trim = 0
                 while trim < min(len(ref_part), len(alt_part)) and ref_part[trim] == alt_part[trim]:
-                    trim += 1                                                  # ... dhe në fillim
+                    trim += 1
                 ref_part, alt_part = ref_part[trim:], alt_part[trim:]
                 if not ref_part and not alt_part:
                     continue
-                if len(ref_part) == 1 and len(alt_part) == 1:
-                    kind = 'SNP'
-                elif not ref_part:
-                    kind = 'INS'
-                elif not alt_part:
-                    kind = 'DEL'
+                if not block_has_indel and len(ref_part) == len(alt_part) and len(ref_part) > 1:
+
+
+                    events = [(block_j + trim + x, 'SNP', ref_part[x], alt_part[x],
+                               block_i + trim + x)
+                              for x in range(len(ref_part)) if ref_part[x] != alt_part[x]]
                 else:
-                    kind = 'COMPLEX'
-                first = block_i + trim              # baza e parë e ndryshuar në contig
-                if kind == 'DEL':
-                    # Mbështetja e fshirjes: reads që kalojnë vendin pa bazat e fshira = thellësia
-                    # minus reads që kanë baza shtesë aty (ato përputhen me reference-n).
-                    depth = min(votes_at(first - 1)[0], votes_at(first)[0])
-                    extra = 0
-                    if support is not None:
-                        gap = first if forward else L - first
-                        for x in range(max(0, gap - 2), min(L, gap + 3)):
-                            extra += support['insertions'][c][x]
-                    agree = max(0, depth - extra)
-                else:
-                    depth = min(votes_at(x)[0] for x in range(first, first + len(alt_part)))
-                    agree = min(votes_at(x)[1] for x in range(first, first + len(alt_part)))
-                fraction = agree / depth if depth else 0.0
-                if depth < 3:
-                    status = 'LowDepth'
-                elif fraction >= 0.7:
-                    status = 'PASS'
-                elif fraction >= 0.3:
-                    status = 'Mixed'
-                else:
-                    status = 'LowSupport'
-                key = (block_j + trim, kind, ref_part, alt_part)
-                if key not in found or depth > found[key]['depth']:   # contigs që mbivendosen
-                    found[key] = {'pos': block_j + trim, 'type': kind, 'ref': ref_part, 'alt': alt_part,
-                                  'depth': depth, 'support': agree, 'filter': status,
-                                  'contig': 'contig_%d' % (c + 1), 'contig_pos': original(first)}
+                    if len(ref_part) == 1 and len(alt_part) == 1:
+                        kind = 'SNP'
+                    elif not ref_part:
+                        kind = 'INS'
+                    elif not alt_part:
+                        kind = 'DEL'
+                    else:
+                        kind = 'COMPLEX'
+                    events = [(block_j + trim, kind, ref_part, alt_part, block_i + trim)]
+                for event_pos, kind, event_ref, event_alt, first in events:
+                    if kind == 'DEL':
+
+
+                        depth = min(votes_at(first - 1)[0], votes_at(first)[0])
+                        extra = 0
+                        if support is not None:
+                            gap = first if forward else L - first
+                            for x in range(max(0, gap - 2), min(L, gap + 3)):
+                                extra += support['insertions'][c][x]
+                        agree = max(0, depth - extra)
+                    else:
+                        depth = min(votes_at(x)[0] for x in range(first, first + len(event_alt)))
+                        agree = min(votes_at(x)[1] for x in range(first, first + len(event_alt)))
+                    fraction = agree / depth if depth else 0.0
+                    if depth < 3:
+                        status = 'LowDepth'
+                    elif fraction >= 0.7:
+                        status = 'PASS'
+                    elif fraction >= 0.3:
+                        status = 'Mixed'
+                    else:
+                        status = 'LowSupport'
+                    key = (event_pos, kind, event_ref, event_alt)
+                    if key not in found or depth > found[key]['depth']:
+                        found[key] = {'pos': event_pos, 'type': kind, 'ref': event_ref, 'alt': event_alt,
+                                      'depth': depth, 'support': agree, 'filter': status,
+                                      'contig': 'contig_%d' % (c + 1), 'contig_pos': original(first)}
     mutations = sorted(found.values(), key=lambda m: m['pos'])
-    covered, end = 0, -1                     # bashkimi i intervaleve të mbuluara
+    covered, end = 0, -1
     for start, stop in sorted(intervals):
         if stop > end:
             covered += stop - max(start, end)

@@ -6,6 +6,7 @@ rralla në çdo read, prandaj humbasin votimin; një mutacion i vërtetë gjende
 """
 
 from collections import Counter
+from array import array
 
 from dna_utils import reverse_complement
 from overlap import align, best_shifts, build_index, count_shifts, overlap_region
@@ -21,11 +22,11 @@ def place_read(seq, index, contigs, k, max_error_rate):
     best = None
     for reverse in (False, True):
         query = reverse_complement(seq) if reverse else seq
-        # Mjafton çdo k-mer i dytë i read-it, sepse indeksi i contigs ka të gjitha pozicionet.
+
         for c, shift, votes in best_shifts(count_shifts(query, k, index, 2), 2):
             if best is None or votes > best[0]:
                 best = (votes, c, shift, reverse, query)
-        if best is not None and best[0] >= 10:   # vendi u gjet qartë: drejtimi tjetër s'provohet
+        if best is not None and best[0] >= 10:
             break
     if best is None:
         return None
@@ -37,9 +38,9 @@ def place_read(seq, index, contigs, k, max_error_rate):
         return None
     pairs = list(zip(query[a_start:a_end], contig[b_start:b_end]))
     mismatches = sum(1 for x, y in pairs if x != y)
-    if mismatches <= max_error_rate / 2 * len(pairs):       # i shpejtë: pa inserime/fshirje
+    if mismatches <= max_error_rate / 2 * len(pairs):
         ops = ''.join('M' if x == y else 'X' for x, y in pairs)
-    else:                                                    # programim dinamik në brez
+    else:
         result = align(query, contig, shift, 8)
         if result is None:
             return None
@@ -56,12 +57,12 @@ def add_votes(column_votes, insertions, c, query, weights, read_start, contig_st
         op = ops[p]
         if op in 'MX':
             if query[i] in 'ACGT':
-                column_votes[c][j][ALLELES.index(query[i])] += weights[i]
+                column_votes[c][j * 5 + ALLELES.index(query[i])] += weights[i]
             i, j, p = i + 1, j + 1, p + 1
-        elif op == 'D':                     # baza e contig-ut mungon në read: votë për fshirje
-            column_votes[c][j][4] += weights[max(0, i - 1)]
+        elif op == 'D':
+            column_votes[c][j * 5 + 4] += weights[max(0, i - 1)]
             j, p = j + 1, p + 1
-        else:                               # 'I': read-i ka baza që contig-u nuk i ka
+        else:
             start = i
             while p < len(ops) and ops[p] == 'I':
                 i, p = i + 1, p + 1
@@ -74,14 +75,17 @@ def build_consensus(contig, votes, best_insertion):
     Një inserim pranohet kur e kanë më shumë se gjysma e reads që e kalojnë vendin."""
     new, changes = [], 0
     for p, base in enumerate(contig):
+        offset = p * 5
         if p in best_insertion:
             bases, weight = best_insertion[p]
-            spanning = min(sum(votes[p - 1]), sum(votes[p])) if p > 0 else sum(votes[p])
+            current_depth = sum(votes[offset:offset + 5])
+            previous_depth = sum(votes[offset - 5:offset]) if p > 0 else current_depth
+            spanning = min(previous_depth, current_depth)
             if weight > spanning / 2:
                 new.append(bases)
                 changes += len(bases)
-        column = votes[p]
-        if sum(column) == 0:                # asnjë read këtu: mbetet baza e vjetër
+        column = votes[offset:offset + 5]
+        if sum(column) == 0:
             new.append(base)
             continue
         best = ALLELES.index(base) if base in 'ACGT' else 0
@@ -90,7 +94,7 @@ def build_consensus(contig, votes, best_insertion):
                 best = allele
         if ALLELES[best] != base:
             changes += 1
-        if best != 4:                       # 4 = fshirje: baza hiqet
+        if best != 4:
             new.append(ALLELES[best])
     return ''.join(new), changes
 
@@ -109,7 +113,8 @@ def polish(contigs, reads, rounds=2, k=15, max_error_rate=0.15, use_qualities=Tr
     for round_number in range(rounds + 1):
         last = round_number == rounds
         index = build_index(contigs, k, 1)
-        votes = [[[0.0] * 5 for _ in contig] for contig in contigs]
+
+        votes = [array('d', [0.0]) * (len(contig) * 5) for contig in contigs]
         insertions = Counter()
         mapped = incorporated = 0
         for r, (name, seq, qual) in enumerate(reads):
@@ -127,14 +132,17 @@ def polish(contigs, reads, rounds=2, k=15, max_error_rate=0.15, use_qualities=Tr
             if r in skip:
                 continue
             if last or not (use_qualities and qual):
-                weights = [1.0] * len(query)          # kalimi i fundit numëron reads
+                weights = [1.0] * len(query)
             else:
                 weights = [max(0.1, q / 10.0) for q in (qual[::-1] if reverse else qual)]
             add_votes(votes, insertions, c, query, weights, read_start, contig_start, ops)
-        best_insertion = [{} for _ in contigs]          # për çdo pozicion inserimi me më shumë vota
+        best_insertion = [{} for _ in contigs]
+        insertion_support = [{} for _ in contigs]
         for (c, p, bases), weight in insertions.items():
-            if p < len(contigs[c]) and weight > best_insertion[c].get(p, ('', 0.0))[1]:
-                best_insertion[c][p] = (bases, weight)
+            if p < len(contigs[c]):
+                insertion_support[c][p] = insertion_support[c].get(p, 0) + int(weight)
+                if weight > best_insertion[c].get(p, ('', 0.0))[1]:
+                    best_insertion[c][p] = (bases, weight)
         if not last:
             polished = []
             for c, contig in enumerate(contigs):
@@ -143,21 +151,20 @@ def polish(contigs, reads, rounds=2, k=15, max_error_rate=0.15, use_qualities=Tr
                 support['corrections'] += changes
             contigs = polished
             continue
-        # Kalimi i fundit: mbështetja për çdo pozicion (përdoret nga variantet) dhe vendet e përziera.
+
         support['depth'], support['agree'], support['insertions'] = [], [], []
         support['mixed'] = []
         for c, contig in enumerate(contigs):
-            depth = [int(sum(column)) for column in votes[c]]
-            agree = [int(votes[c][p][ALLELES.index(b)]) if b in 'ACGT' else 0 for p, b in enumerate(contig)]
-            inserted = [0] * len(contig)
-            for (cc, p, bases), count in insertions.items():
-                if cc == c and p < len(contig):
-                    inserted[p] += int(count)
+            depth = [int(sum(votes[c][p * 5:p * 5 + 5])) for p in range(len(contig))]
+            agree = [int(votes[c][p * 5 + ALLELES.index(b)]) if b in 'ACGT' else 0
+                     for p, b in enumerate(contig)]
+            inserted = [insertion_support[c].get(p, 0) for p in range(len(contig))]
             support['depth'].append(depth)
             support['agree'].append(agree)
             support['insertions'].append(inserted)
-            for p, base in enumerate(contig):   # aleli i dytë i fortë: p.sh. SNP heterozigot
-                others = [(votes[c][p][a], ALLELES[a]) for a in range(5) if ALLELES[a] != base]
+            for p, base in enumerate(contig):
+                column = votes[c][p * 5:p * 5 + 5]
+                others = [(column[a], ALLELES[a]) for a in range(5) if ALLELES[a] != base]
                 count, allele = max(others)
                 if count >= 3 and count >= 0.25 * depth[p]:
                     support['mixed'].append((c, p, base, allele, depth[p], int(count)))
