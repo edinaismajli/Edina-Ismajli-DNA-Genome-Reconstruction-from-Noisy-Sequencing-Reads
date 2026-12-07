@@ -1,9 +1,4 @@
-"""Korrigjimi i gabimeve me votim të shumicës (konsensus).
 
-Çdo read vendoset në contig, dhe për çdo pozicion numërohen "votat" e reads: A, C, G, T ose
-fshirje ('-'). Fiton aleli me më shumë vota. Gabimet e sekuencimit janë të rastësishme dhe të
-rralla në çdo read, prandaj humbasin votimin; një mutacion i vërtetë gjendet në të gjitha reads.
-"""
 
 from collections import Counter
 from array import array
@@ -15,10 +10,7 @@ ALLELES = 'ACGT-'
 
 
 def place_read(seq, index, contigs, k, max_error_rate):
-    """Gjen ku ndodhet read-i në contigs (provohen të dy drejtimet) dhe e rreshton.
 
-    Kthen (contig, reverse, query, read_start, contig_start, ops) ose None.
-    """
     best = None
     for reverse in (False, True):
         query = reverse_complement(seq) if reverse else seq
@@ -51,7 +43,7 @@ def place_read(seq, index, contigs, k, max_error_rate):
 
 
 def add_votes(column_votes, insertions, c, query, weights, read_start, contig_start, ops):
-    """Shton votat e një read-i: çdo bazë voton për pozicionin e saj në contig."""
+
     i, j, p = read_start, contig_start, 0
     while p < len(ops):
         op = ops[p]
@@ -71,8 +63,7 @@ def add_votes(column_votes, insertions, c, query, weights, read_start, contig_st
 
 
 def build_consensus(contig, votes, best_insertion):
-    """Contig-u i ri: për çdo pozicion aleli me më shumë vota (në barazim mbetet baza e vjetër).
-    Një inserim pranohet kur e kanë më shumë se gjysma e reads që e kalojnë vendin."""
+
     new, changes = [], 0
     for p, base in enumerate(contig):
         offset = p * 5
@@ -100,14 +91,7 @@ def build_consensus(contig, votes, best_insertion):
 
 
 def polish(contigs, reads, rounds=2, k=15, max_error_rate=0.15, use_qualities=True, skip=None):
-    """Përmirëson contigs me `rounds` raunde votimi; një kalim i fundit vetëm numëron votat.
 
-    reads: lista me (emri, sekuenca, cilësitë). skip: reads që nuk votojnë (p.sh. dublikatat).
-    Pesha e votës: Q / 10 kur ka cilësi (baza e sigurt peshon më shumë), përndryshe 1.
-    Kthen (contigs, support): support ka për çdo contig listat 'depth' (sa reads e mbulojnë
-    pozicionin), 'agree' (sa reads kanë bazën e contig-ut) dhe 'insertions' (sa reads kanë baza
-    shtesë para pozicionit), si dhe numrat e korrigjimeve, të reads të vendosura dhe vendet e përziera.
-    """
     skip = skip or set()
     support = {'corrections': 0}
     for round_number in range(rounds + 1):

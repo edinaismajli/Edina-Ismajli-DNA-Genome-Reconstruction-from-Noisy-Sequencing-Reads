@@ -1,7 +1,4 @@
-"""Vlerësimi i rindërtimit ndaj sekuencës origjinale të njohur (metrikat e detyrës).
 
-Përdorimi:  python3 evaluate.py GENOMI.fasta CONTIGS.fasta [MUTACIONET_E_VERTETA.tsv MUTACIONET.tsv]
-"""
 
 import sys
 
@@ -12,7 +9,7 @@ from variants import align_to_reference, read_mutations
 
 
 def n50(lengths):
-    """N50: gjatësia L e tillë që contigs me gjatësi >= L mbulojnë të paktën gjysmën e totalit."""
+
     total, running = sum(lengths), 0
     for length in merge_sort(lengths, key=lambda x: -x):
         running += length
@@ -22,7 +19,7 @@ def n50(lengths):
 
 
 def evaluate(contigs, genome, k=15):
-    """Krahason contigs me gjenomin origjinal. Kthen një fjalor me metrikat."""
+
     index = build_index([genome], k, 1)
     matches = mismatches = insertions = deletions = unaligned = misassemblies = 0
     intervals = []
@@ -64,14 +61,7 @@ def evaluate(contigs, genome, k=15):
 
 
 def compare_mutations(truth, called, tolerance=5):
-    """Sa mutacione u gjetën saktë.
 
-    Një thirrje (me filtër PASS ose Mixed) është e saktë kur ka një mutacion të vërtetë me të
-    njëjtin tip: SNP në të njëjtin pozicion dhe me të njëjtën bazë të re; INS/DEL me të njëjtën
-    gjatësi dhe pozicion që ndryshon më së shumti `tolerance` baza (në një seri bazash të njëjta,
-    p.sh. AAAA, një fshirje mund të shkruhet në disa pozicione).
-    precision = të sakta / thirrje,  recall = të sakta / të vërteta,  F1 = mesatarja harmonike.
-    """
     called = [m for m in called if m[4] in ('PASS', 'Mixed')]
     used = set()
     correct = 0

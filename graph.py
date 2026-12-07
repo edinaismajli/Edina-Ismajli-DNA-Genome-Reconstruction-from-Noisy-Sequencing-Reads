@@ -1,4 +1,4 @@
-"""Grafi i reads: orientimi me pyll maksimal dhe rruga e Hamiltonit."""
+
 
 from collections import deque
 
@@ -8,16 +8,7 @@ from overlap import best_shifts, build_index, count_shifts, remove_repeats
 
 
 def orient_reads(reads, k, step, min_shared=3):
-    """I kthen të gjitha reads në të njëjtin drejtim (vargun e njëjtë të ADN-së).
 
-    1. Dy reads me të paktën `min_shared` k-mer-a të përbashkët lidhen me një brinjë:
-       "i njëjti drejtim" (përputhen siç janë) ose "drejtim i kundërt" (njëri përputhet me
-       reverse-complement-in e tjetrit).
-    2. Ndërton një pyll shtrirës maksimal: lidhjet më të sigurta zgjidhen të parat dhe
-       lidhjet që do të krijonin cikël kundërshtues anashkalohen.
-    3. Reads me ngjyrë 1 kthehen në reverse-complement.
-    Kthen (reads_e_orientuara, numri_i_reads_te_kthyera, konfliktet).
-    """
     n = len(reads)
     index = build_index(reads, k, step)
     remove_repeats(index)
@@ -77,15 +68,7 @@ def orient_reads(reads, k, step, min_shared=3):
 
 
 def greedy_paths(n, edges, active):
-    """Rruga e Hamiltonit me algoritmin greedy.
 
-    Rruga e Hamiltonit kalon nga çdo read një herë; me mbivendosjen totale më të madhe jep
-    sekuencën më të shkurtër që i përmban të gjitha reads. Gjetja e saj e saktë është problem
-    NP-i vështirë, prandaj: brinjët renditen nga mbivendosja më e gjatë (merge sort) dhe pranohen
-    me radhë kur burimi s'ka ende pasardhës, caku s'ka ende paraardhës dhe nuk krijohet cikël.
-    Koha O(E log E). Kthen listën e rrugëve; çdo rrugë është listë me (read, brinja); brinja e
-    read-it të parë është None.
-    """
 
     ordered = merge_sort(edges, key=lambda e: (-(e.length - 2 * e.errors), -e.length, e.errors))
     next_edge = {}
@@ -115,11 +98,7 @@ def greedy_paths(n, edges, active):
 
 
 def exact_path(nodes, edges):
-    """Rruga e Hamiltonit me programim dinamik Held–Karp (O(n²·2ⁿ)).
 
-    `nodes` kufizohet nga main.py në 16 reads që memoria të mbetet praktike. Kthen rrugën,
-    pikët e saj dhe numrin e kalimeve të shqyrtuara.
-    """
     weight = {}
     for e in edges:
         current = weight.get((e.source, e.target))
@@ -173,7 +152,7 @@ def exact_path(nodes, edges):
 
 
 def spell(path, reads):
-    """Sekuenca e një rruge: read-i i parë + pjesa e çdo read-i pasues pas mbivendosjes."""
+
     sequence = reads[path[0][0]]
     for r, e in path[1:]:
         sequence += reads[r][e.target_end:]

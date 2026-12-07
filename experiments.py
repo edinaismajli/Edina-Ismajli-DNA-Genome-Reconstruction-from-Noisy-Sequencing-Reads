@@ -1,11 +1,4 @@
-"""Eksperimentet: shkallëzueshmëria dhe ndikimi i parametrave.
 
-Çdo eksperiment krijon të dhëna me të vërtetën e njohur, i rindërton dhe i vlerëson.
-Rezultatet shkruhen në experiments/*.csv dhe experiments/results.md.
-
-Përdorimi:  python3 experiments.py           (rreth 15 minuta)
-            python3 experiments.py --quick   (rreth 3 minuta)
-"""
 
 import math
 import os
@@ -28,8 +21,7 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'experiments')
 
 
 def run(length, seq_error=0.01, seed=1, coverage=30, repeats=0, **options):
-    """Simulim -> rindërtim -> vlerësim. seq_error = norma e gabimeve të sekuencimit;
-    options shkojnë te assemble (p.sh. k, error_rate = pragu, method, naive). Kthen metrikat."""
+
     label = options.pop('label', '%d bp, %.0f%%' % (length, 100 * seq_error))
     rng = random.Random(seed)
     reference = make_reference(rng, length, repeats)
@@ -79,7 +71,7 @@ class Table:
 
 
 def exponent(sizes, seconds):
-    """Eksponenti b te koha ≈ c · n^b: pjerrësia e drejtëzës log(koha) = a + b·log(n)."""
+
     return least_squares_slope([math.log(n) for n in sizes], [math.log(t) for t in seconds])
 
 
@@ -123,8 +115,7 @@ def naive_comparison():
 
 
 def hamilton():
-    """Reads pa gabime çdo 10 baza (graf i dendur) në rend të përzier: greedy kundrejt kërkimit
-    të të gjitha renditjeve."""
+
     t = Table('hamilton', 'Rruga e Hamiltonit: greedy kundrejt provimit të të gjitha renditjeve',
               ['Reads', 'Renditje të provuara', 'Koha e plotë (s)', 'Koha greedy (s)', 'Mbivendosja (e plotë / greedy)'])
     for n in ([4, 6, 8] if QUICK else [4, 5, 6, 7, 8, 9]):

@@ -1,12 +1,4 @@
-"""Rindërtimi i ADN-së nga reads me zhurmë: programi kryesor.
 
-Përdorimi:
-    python3 main.py READS [--min-overlap 30] [-k 15] [--error-rate 0.10] [-r REFERENCE] [-o DIR]
-                          [--method greedy|exact|debruijn] [--naive]
-
-Shembull:
-    python3 main.py examples/sample_reads.fasta --min-overlap 30
-"""
 
 import argparse
 import time
@@ -21,14 +13,7 @@ from variants import call_mutations, mutations_to_tsv
 
 
 def choose_parameters(reads, k, error_rate):
-    """Kur skedari ka cilësi (FASTQ), norma e gabimit vlerësohet si mesatarja e 10^(−Q/10).
 
-    Në mbivendosjen e dy reads, ku secili ka gabime me normë e, dalin mesatarisht rreth 2e
-    ndryshime; disa mbivendosje kanë më shumë, prandaj pragu merret 5e (me rezervë), por jo më
-    pak se 0.10 dhe jo më shumë se 0.30.
-    Me më shumë gabime duhen k-mer-a më të shkurtra, që të ketë k-mer-a pa gabim.
-    Parametrat që i jep përdoruesi nuk ndryshohen. Kthen (k, step, error_rate, e).
-    """
     qualities = [q for name, seq, qual in reads[:5000] if qual for q in qual]
     e = mean([phred_to_error(q) for q in qualities]) if qualities else None
     if error_rate is None:
@@ -41,7 +26,7 @@ def choose_parameters(reads, k, error_rate):
 
 def assemble(reads, min_overlap=30, k=None, error_rate=None, method='greedy', reference=None,
              naive=False, rounds=2):
-    """E gjithë rrjedha. reads: lista me (emri, sekuenca, cilësitë). Kthen (contigs, raporti)."""
+
     started = time.time()
     times = []
 
@@ -138,7 +123,7 @@ def assemble(reads, min_overlap=30, k=None, error_rate=None, method='greedy', re
 
 
 def format_report(contigs, report):
-    """Raporti i statistikave (shqip, pa diakritikë për konsolën)."""
+
     lines = ['=== Raporti i rindertimit te ADN-se ===']
     lines.append('Metoda: %s%s' % (report['method'], ', krahasim naiv i te gjitha cifteve' if report['naive'] else ''))
     lines.append('Parametrat: k=%d, min_overlap=%d, error_rate=%.3f' % (report['k'], report['min_overlap'],

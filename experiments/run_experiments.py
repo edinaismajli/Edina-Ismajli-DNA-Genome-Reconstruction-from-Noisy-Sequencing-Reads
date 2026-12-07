@@ -1,20 +1,6 @@
 
 
-"""Eksperimentet e projektit (kërkesa 7 dhe metrikat e detyrës).
 
-Çdo eksperiment: simulate -> assemble (me reference) -> evaluate. Metrikat merren nga
-stats.json (koha, memoria, krahasimet kandidate, mbivendosjet, ...) dhe nga vlerësimi
-(edit distance, saktësia, pjesa e gjenomit, misassemblies, variantet).
-
-Përdorimi:
-    python3 experiments/run_experiments.py                # të gjitha eksperimentet
-    python3 experiments/run_experiments.py --quick        # version i shkurtër (~1-2 min)
-    python3 experiments/run_experiments.py --only scalability,naive
-    python3 experiments/run_experiments.py --kaggle data/kaggle/human_data.txt
-
-Rezultatet: experiments/results/*.csv, results.md dhe grafikë PNG (nëse ka matplotlib).
-Kërkon vetëm bibliotekën standarde të Python 3.6+.
-"""
 
 import argparse
 import csv

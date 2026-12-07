@@ -1,7 +1,4 @@
-"""Testet: çdo algoritëm krahasohet me një version të thjeshtë ose me një rezultat të njohur.
 
-Përdorimi:  python3 tests.py        (rreth 1 minutë)
-"""
 
 import os
 import random
@@ -28,7 +25,7 @@ SAMPLE_RESULT = ('ATGCCCCAACTAAATACTACCGTATGGCCCACCATAATTACCCCCATACTCCTTACACTATT
 
 
 def mutate(rng, seq, edits):
-    """Bën `edits` ndryshime të rastësishme (zëvendësim, inserim ose fshirje)."""
+
     seq = list(seq)
     for _ in range(edits):
         if not seq:
@@ -45,7 +42,7 @@ def mutate(rng, seq, edits):
 
 
 def tiled_reads(rng, genome, length, step):
-    """Reads pa gabime çdo `step` baza; gjysma në vargun tjetër (reverse-complement)."""
+
     reads = []
     for start in range(0, len(genome) - length + 1, step):
         read = genome[start:start + length]
@@ -54,7 +51,7 @@ def tiled_reads(rng, genome, length, step):
 
 
 def edit_distance_recursive(a, b):
-    """Rekurenca e edit distance pa programim dinamik (shumë e ngadaltë: vetëm për fjalë të shkurtra)."""
+
     if not a:
         return len(b)
     if not b:
@@ -65,7 +62,7 @@ def edit_distance_recursive(a, b):
 
 
 def align_brute(a, b, mode):
-    """E gjithë tabela e programimit dinamik, pa brez (për krahasim me align)."""
+
     m, n, NEG = len(a), len(b), -10 ** 9
     S = [[NEG] * (n + 1) for _ in range(m + 1)]
     best = NEG

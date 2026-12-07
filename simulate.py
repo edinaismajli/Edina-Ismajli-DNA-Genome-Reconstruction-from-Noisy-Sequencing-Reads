@@ -1,12 +1,4 @@
-"""Krijimi i të dhënave të provës me të vërtetën e njohur.
 
-Përdorimi:  python3 simulate.py DIR [--length 20000] [--coverage 30] [--error-rate 0.01] [--seed 1]
-                                   [--reference human_data.txt] [--repeats 0]
-
-reference (e rastësishme ose nga një skedar) -> gjenomi "origjinal" = reference + mutacione
-(SNP, inserime, fshirje) -> reads me gabime sekuencimi, inserime/fshirje, reverse-complement,
-dublikata, mbulim të ndryshueshëm dhe cilësi Phred. E vërteta ruhet që rezultati të vlerësohet.
-"""
 
 import argparse
 import random
@@ -26,8 +18,7 @@ def other_base(rng, base):
 
 
 def make_reference(rng, length, repeats=0, repeat_length=1000):
-    """Gjenom i rastësishëm; me repeats > 0 e njëjta sekuencë (me repeat_length baza) vendoset
-    në `repeats` vende, një në çdo pjesë të gjenomit."""
+
     reference = random_dna(rng, length)
     if repeats > 0:
         unit = random_dna(rng, repeat_length)
@@ -39,9 +30,7 @@ def make_reference(rng, length, repeats=0, repeat_length=1000):
 
 
 def add_mutations(rng, reference, snp_rate=0.001, indel_rate=0.0002, max_indel=5):
-    """Mutacione në vende të rastësishme, të paktën 20 baza larg njëri-tjetrit.
-    Kthen (gjenomi, mutacionet); çdo mutacion është (pozicioni, tipi, ref, alt), pozicioni
-    0-based në reference."""
+
     count = int(round((snp_rate + indel_rate) * len(reference)))
     positions = sorted(rng.sample(range(20, len(reference) - 20 - max_indel), count))
     mutations, last = [], -100
@@ -67,13 +56,7 @@ def add_mutations(rng, reference, snp_rate=0.001, indel_rate=0.0002, max_indel=5
 
 def make_reads(rng, genome, coverage=30, read_length=150, error_rate=0.01, rc_fraction=0.5,
                duplicate_rate=0.02, coverage_variation=0.5):
-    """Reads me gabime dhe cilësi Phred.
 
-    Cilësitë: shumica e bazave kanë Q 30–40 (gabim rreth 1 në 4000), disa Q 5–10 (gabim rreth 1
-    në 5). Baza me cilësi Q është gabim me probabilitet 10^(−Q/10). Pjesa e bazave të dobëta
-    zgjidhet që norma mesatare e gabimit të jetë error_rate. 30% e gabimeve janë inserime ose
-    fshirje, pjesa tjetër zëvendësime.
-    """
     good = sum(phred_to_error(q) for q in range(30, 41)) / 11
     bad = sum(phred_to_error(q) for q in range(5, 11)) / 6
     bad_fraction = min(1.0, max(0.0, (error_rate - good) / (bad - good)))
@@ -127,7 +110,7 @@ def mutations_to_tsv(mutations, chrom='reference'):
 
 def simulate(out_dir, genome_length=20000, coverage=30, error_rate=0.01, seed=1, reference_file=None,
              repeats=0, repeat_length=1000, snp_rate=0.001, indel_rate=0.0002):
-    """Krijon reference.fasta, genome.fasta, reads.fastq, mutations_truth.tsv dhe reads_truth.tsv."""
+
     rng = random.Random(seed)
     if reference_file:
         reference = ''.join(seq for name, seq, qual in read_sequences(reference_file))[:genome_length]

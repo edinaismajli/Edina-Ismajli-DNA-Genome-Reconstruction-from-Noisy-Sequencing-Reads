@@ -1,13 +1,4 @@
-"""Mutacionet: contigs krahasohen me sekuencën reference.
 
-1. Çdo contig rreshtohet me reference-n në dritare me nga 1000 baza: dritarja e parë gjen
-   vendin e saj me k-mer-a, dritaret pasuese vazhdojnë aty ku mbaroi e mëparshmja. Çdo dritare
-   rreshtohet me programim dinamik në brez (funksioni align).
-2. Çdo ndryshim në rreshtim (zëvendësim, inserim, fshirje) bëhet mutacion kandidat. Ndryshimet
-   e ndara me më pak se 5 baza të njëjta bashkohen në një ngjarje.
-3. Votat nga konsensusi tregojnë sa reads e mbështesin mutacionin: mutacion i vërtetë = pothuajse
-   të gjitha reads; gabim leximi = pak reads.
-"""
 
 from dna_utils import reverse_complement
 from overlap import align, best_shifts, build_index, count_shifts
@@ -18,7 +9,7 @@ MAX_REFERENCE_ERROR_RATE = 0.08
 
 
 def choose_orientation(contig, index, k):
-    """Drejtimi i contig-ut ndaj reference-s: ai me më shumë k-mer-a të përbashkët."""
+
     sample = contig[:2000]
     forward = sum(count_shifts(sample, k, index).values())
     backward = sum(count_shifts(reverse_complement(sample), k, index).values())
@@ -28,8 +19,7 @@ def choose_orientation(contig, index, k):
 
 
 def align_to_reference(contig, reference, index, k):
-    """Rreshton contig-un me reference-n. Kthen (forward, pieces); çdo pjesë është
-    [contig_start, contig_end, ref_start, ref_end, ops] (koordinatat në contig-un e orientuar)."""
+
     forward = choose_orientation(contig, index, k)
     if forward is None:
         return True, []
@@ -67,12 +57,7 @@ def align_to_reference(contig, reference, index, k):
 
 
 def call_mutations(contigs, reference, support, k=15):
-    """Mutacionet e të gjitha contigs ndaj reference-s.
 
-    support: mbështetja nga konsensusi (polish), ose None. Kthen (mutations, covered_bases);
-    çdo mutacion është fjalor me pos (0-based në reference), type, ref, alt, depth, support,
-    filter, contig dhe contig_pos.
-    """
     index = build_index([reference], k, 1)
     found, intervals = {}, []
     for c, contig in enumerate(contigs):
@@ -191,7 +176,7 @@ def mutations_to_tsv(mutations, chrom='reference'):
 
 
 def read_mutations(path):
-    """Lexon një skedar TSV me mutacione (truth ose rezultat): lista me (pos, type, ref, alt, filter)."""
+
     result = []
     with open(path) as f:
         for line in f:

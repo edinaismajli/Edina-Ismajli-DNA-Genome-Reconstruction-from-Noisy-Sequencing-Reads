@@ -1,12 +1,4 @@
-"""Grafi De Bruijn dhe rruga e Eulerit: metoda e dytë e rindërtimit.
 
-Çdo k-mer i reads është një brinjë nga prefiksi i tij (k-1 bazat e para) te sufiksi i tij
-(k-1 bazat e fundit); nyjet janë (k-1)-mer-at. Numri i shfaqjeve vlerësohet ndaj mbulimit
-tipik për të ruajtur kopjet e mundshme të përsëritjeve. Rindërtimi kalon nëpër brinjë me
-rrugën e Eulerit. Ndryshe nga rruga e Hamiltonit (çdo nyje një
-herë, problem NP-i vështirë), rruga e Eulerit gjendet në kohë lineare me algoritmin e Hierholzer-it.
-Reads duhet të jenë të orientuara në të njëjtin drejtim (shih orient_reads).
-"""
 
 from collections import Counter
 
@@ -14,7 +6,7 @@ from algorithms import median, merge_sort
 
 
 def count_kmers(reads, k):
-    """Sa herë shfaqet çdo k-mer në të gjitha reads (pa ata me N)."""
+
     counts = Counter()
     for read in reads:
         for pos in range(len(read) - k + 1):
@@ -25,11 +17,7 @@ def count_kmers(reads, k):
 
 
 def choose_min_count(counts):
-    """Pragu i frekuencës nga histogrami.
 
-    K-mer-at me gabime leximi shfaqen rrallë (zakonisht 1 herë), ata të vërtetë afërsisht aq herë
-    sa është mbulimi. Histogrami kërkohet për një luginë lokale para pikut kryesor.
-    """
     if not counts:
         return 1
     histogram = Counter(counts.values())
@@ -43,12 +31,7 @@ def choose_min_count(counts):
 
 
 def hierholzer(graph, start):
-    """Algoritmi i Hierholzer-it me një stivë.
 
-    Ecim nga nyja në nyje me brinjë të papërdoruara dhe i fusim nyjet në stivë; kur një nyje
-    nuk ka më brinjë, e heqim nga stiva dhe e shtojmë në rrugë. Rruga del në rend të kundërt.
-    Çdo brinjë përdoret një herë, prandaj koha është O(E).
-    """
     stack, path = [start], []
     while stack:
         node = stack[-1]
@@ -61,7 +44,7 @@ def hierholzer(graph, start):
 
 
 def debruijn_assemble(reads, k, min_count=None, min_length=None):
-    """Rindërtimi me De Bruijn. Kthen (contigs, stats)."""
+
     counts = count_kmers(reads, k)
     if min_count is None:
         min_count = choose_min_count(counts)

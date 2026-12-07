@@ -1,4 +1,4 @@
-"""Mbivendosjet e reads: edit distance, indeksi i k-mer-ave dhe kontrolli i çifteve."""
+
 
 from collections import Counter, namedtuple
 
@@ -10,15 +10,7 @@ Edge = namedtuple('Edge', 'source target length errors target_end')
 
 
 def edit_distance(a, b):
-    """Edit distance (Levenshtein): sa zëvendësime, inserime dhe fshirje duhen që a të bëhet b.
 
-    Relacioni i rekurencës (programim dinamik):
-        D[i][0] = i,   D[0][j] = j
-        D[i][j] = min( D[i-1][j] + 1,                         # fshirje
-                       D[i][j-1] + 1,                         # inserim
-                       D[i-1][j-1] + (0 nëse a[i-1] == b[j-1], përndryshe 1) )
-    Koha O(len(a) · len(b)). Hapësira O(len(b)), sepse ruhen vetëm dy rreshta të tabelës.
-    """
     previous = list(range(len(b) + 1))
     for i in range(1, len(a) + 1):
         current = [i] + [0] * len(b)
@@ -30,21 +22,7 @@ def edit_distance(a, b):
 
 
 def align(a, b, shift, band, mode='overlap'):
-    """Rreshtimi i a me b me programim dinamik, vetëm brenda një brezi diagonalesh.
 
-    shift: zhvendosja e pritur, a[x] përputhet afërsisht me b[x - shift].
-    Pikët: +1 për përputhje, -1 për çdo gabim:
-        S[i][j] = max( S[i-1][j-1] + (+1 ose -1),   # diagonale: përputhje ose zëvendësim
-                       S[i-1][j]   - 1,              # baza a[i-1] mungon në b  ('I')
-                       S[i][j-1]   - 1 )             # baza b[j-1] mungon në a  ('D')
-    mode='overlap': rreshtimi fillon në rreshtin ose kolonën e parë dhe mbaron në rreshtin ose
-                    kolonën e fundit pa kosto (gjen mbivendosjet dhe përmbajtjet);
-    mode='prefix':  fillon te a[0] dhe b[0] dhe mbaron kur mbaron a (fundi i b është i lirë).
-    Llogariten vetëm qelizat me j - i në [-shift - band, -shift + band], prandaj koha është
-    O(len(a) · band) në vend të O(len(a) · len(b)).
-    Kthen (a_start, a_end, b_start, b_end, errors, ops) ose None;
-    ops: 'M' përputhje, 'X' zëvendësim, 'I' bazë vetëm në a, 'D' bazë vetëm në b.
-    """
     m, n = len(a), len(b)
     free_ends = mode == 'overlap'
     lo = -shift - band
@@ -108,11 +86,7 @@ def align(a, b, shift, band, mode='overlap'):
 
 
 def build_index(sequences, k, step):
-    """Indeksi i k-mer-ave (fjalor): k-mer -> lista me (sekuenca, pozicioni).
 
-    Ruhet vetëm çdo k-mer i `step`-të i çdo sekuence (pozicionet 0, step, 2·step, ...);
-    sekuenca që kërkohet përdor të gjithë k-mer-at e saj. Koha O(N), N = numri i bazave.
-    """
     index = {}
     for s, seq in enumerate(sequences):
         for pos in range(0, len(seq) - k + 1, step):
@@ -123,8 +97,7 @@ def build_index(sequences, k, step):
 
 
 def remove_repeats(index):
-    """Heq k-mer-at që shfaqen shumë herë (vijnë nga rajonet e përsëritura dhe japin kandidatë
-    të rremë). Pragu = 10 × mediana e numrit të shfaqjeve, të paktën 20. Kthen k-mer-at e hequr."""
+
     counts = [len(hits) for hits in index.values() if len(hits) >= 2]
     limit = max(20, 10 * median(counts)) if counts else 20
     removed = set(kmer for kmer, hits in index.items() if len(hits) > limit)
@@ -134,8 +107,7 @@ def remove_repeats(index):
 
 
 def count_shifts(query, k, index, step=1):
-    """Për çdo k-mer të query-t (çdo të `step`-tin) që gjendet në indeks voton për
-    (sekuencën, zhvendosjen), ku zhvendosja = pozicioni në query - pozicioni në sekuencën tjetër."""
+
     votes = Counter()
     for pos in range(0, len(query) - k + 1, step):
         for target, target_pos in index.get(query[pos:pos + k], ()):
@@ -144,8 +116,7 @@ def count_shifts(query, k, index, step=1):
 
 
 def best_shifts(votes, min_shared, min_target=0):
-    """Për çdo sekuencë merr zhvendosjen me më shumë vota (moda). Kthen listën
-    (sekuenca, zhvendosja, votat) për sekuencat me indeks >= min_target dhe votat >= min_shared."""
+
     best = {}
     for (target, shift), count in votes.items():
         if target >= min_target and count > best.get(target, (0, 0))[0]:
@@ -154,19 +125,14 @@ def best_shifts(votes, min_shared, min_target=0):
 
 
 def overlap_region(len_a, len_b, shift):
-    """Pjesët që mbivendosen kur a[x] përputhet me b[x - shift]: (a_start, a_end, b_start, b_end)."""
+
     a_start = max(0, shift)
     a_end = min(len_a, shift + len_b)
     return a_start, a_end, a_start - shift, a_end - shift
 
 
 def compare_reads(a, b, shift, max_error_rate, band=6):
-    """Krahason dy reads në zhvendosjen e dhënë nga indeksi.
 
-    1. Krahasim i shpejtë bazë për bazë. Mjafton kur nuk ka inserime ose fshirje.
-    2. Nëse ka shumë ndryshime (shenjë për një inserim ose fshirje), përdoret programimi dinamik.
-    Kthen (a_start, a_end, b_start, b_end, errors) ose None.
-    """
     a_start, a_end, b_start, b_end = overlap_region(len(a), len(b), shift)
     if a_end <= a_start:
         return None
@@ -180,13 +146,7 @@ def compare_reads(a, b, shift, max_error_rate, band=6):
 
 
 def find_overlaps(reads, k, step, min_overlap, max_error_rate, min_shared=2, naive=False):
-    """Gjen mbivendosjet mes reads (të gjitha në të njëjtin drejtim).
 
-    Me indeks: për çdo read gjenden vetëm reads me k-mer-a të përbashkët (kandidatët).
-    Naive: çdo çift reads krahasohet (n(n-1)/2 çifte). Të dyja japin të njëjtin rezultat.
-    Kthen (edges, contained, stats). contained[r] = True kur read-i r është i tëri brenda një
-    read-i tjetër: ai nuk shton sekuencë të re, prandaj nuk hyn në graf.
-    """
     n = len(reads)
     index = build_index(reads, k, step)
     removed = remove_repeats(index)
