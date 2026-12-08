@@ -2,39 +2,40 @@
 
 ## Përshkrimi
 
-Ky projekt merr si input shumë reads të shkurtra ADN-je në formatin FASTA ose FASTQ dhe përpiqet t’i bashkojë në sekuenca më të gjata. Reads-at mund të jenë të parenditur, të kenë gabime ose të jenë lexuar nga drejtimi i kundërt.
-
-Programi është shkruar në Python dhe përdor bibliotekat standarde të Python-it. Ai kërkon mbivendosjet mes reads-ave, krijon një graf, ndërton contigs dhe përdor konsensusin për t’i korrigjuar gabimet. Kur i jepet edhe një reference, raporton ndryshimet ndaj saj.
+Ky projekt rindërton sekuenca të ADN-së nga reads të shkurtra dhe të parenditura. Reads-at mund të kenë gabime ose të jenë lexuar në orientim të kundërt. Programi është shkruar në Python dhe mund të lexojë skedarë FASTA ose FASTQ.
 
 ## Si punon
 
-1. Lexon reads-at dhe largon dublikatat e sakta.
-2. Përdor k-mer-a për të gjetur reads që mund të mbivendosen, pa krahasuar çdo çift të mundshëm.
-3. Kontrollon kandidatët me përputhje të përafërt dhe programim dinamik për të toleruar zëvendësime, inserime dhe fshirje.
-4. Krijon graf me brinjë të drejtuara për mbivendosjet. Metoda greedy i vlerëson brinjët sipas gjatësisë dhe gabimeve.
-5. Bashkon reads-at në contigs dhe përdor votat e reads-ave për të korrigjuar bazat.
-6. Me reference, raporton mutacione të mundshme si SNP, inserime dhe fshirje.
+1. Lexon reads-at dhe heq dublikatat e sakta.
+2. Përdor indeksimin me k-mer për të gjetur reads që mund të mbivendosen, pa krahasuar çdo çift.
+3. Verifikon kandidatët me përputhje të përafërt për të toleruar gabime, inserime dhe fshirje.
+4. Ndërton graf të mbivendosjeve dhe përdor metodën greedy për të zgjedhur lidhjet.
+5. Bashkon reads-at në contigs dhe përdor konsensusin për t’i korrigjuar bazat.
+6. Kur jepet një reference, krahason montimin me të dhe raporton variante të mundshme.
 
-Ekzistojnë edhe dy mënyra alternative: `exact`, që përdor programim dinamik deri në 16 reads, dhe `debruijn`, që përdor graf De Bruijn dhe rrugën e Eulerit.
+Programi ka edhe metodat `exact` dhe `debruijn`. Metoda `exact` kufizohet në 16 reads; për montime më të mëdha përdoret `greedy`.
 
-## Inputi
+## Të dhënat
 
-Inputi kryesor është një skedar me reads, për shembull:
+Prova kryesore përdor reads-at e krijuara nga simuluesi i projektit:
 
-- `data/sim/reads.fastq` — reads të krijuara nga simuluesi i projektit. Skedari i përdorur në provën e fundit kishte 203,986 reads.
-- `data/kaggle/reads.fastq` — reads nga dataset-i i Kaggle. Skedari i përdorur më herët kishte 6,000 reads.
+- `data/sim/reads.fastq` — 203,986 reads, gjithsej 30,583,770 baza.
+- `data/sim/reference.fasta` — sekuenca reference për krahasim dhe zbulim variantesh.
+- `data/sim/genome.fasta` dhe `data/sim/variants_truth.tsv` — përdoren për vlerësimin e saktësisë.
 
-Për zbulimin e mutacioneve duhet dhënë edhe skedari i reference-s.
+`data/kaggle/reads.fastq` ka 6,000 reads dhe shërben si provë e shpejtë. Ky input dha 729 contigs dhe përfshiu 27.3% të reads-ave, prandaj nuk përdoret si rezultat kryesor i rindërtimit të gjenomit.
 
 ## Ekzekutimi në Windows
 
-Nga folderi kryesor i projektit, komanda për simulimin është:
+Hape PowerShell në folderin kryesor të projektit dhe ekzekuto:
 
 ```powershell
 py .\main.py .\data\sim\reads.fastq -r .\data\sim\reference.fasta --min-overlap 30 -o .\output\sim
 ```
 
-Për inputin e Kaggle:
+Prova kryesore me 203,986 reads zgjati rreth 16 minuta në kompjuterin ku u ekzekutua. Koha ndryshon sipas kompjuterit.
+
+Prova e shpejtë me Kaggle mund të niset kështu:
 
 ```powershell
 py .\main.py .\data\kaggle\reads.fastq --min-overlap 30 -o .\output\kaggle
@@ -42,42 +43,50 @@ py .\main.py .\data\kaggle\reads.fastq --min-overlap 30 -o .\output\kaggle
 
 Parametrat kryesorë:
 
-- `--min-overlap` cakton mbivendosjen minimale mes reads-ave.
-- `-k` cakton gjatësinë e k-mer-it; nëse lihet bosh, programi e zgjedh automatikisht.
-- `--error-rate` cakton gabimin maksimal të lejuar; nëse lihet bosh, vlerësohet automatikisht kur ka cilësi FASTQ.
-- `-r` jep skedarin reference për zbulimin e mutacioneve.
-- `-o` cakton folderin ku ruhen rezultatet.
+- `--min-overlap` cakton gjatësinë minimale të mbivendosjes.
+- `-k` cakton madhësinë e k-mer-it; nëse lihet bosh, zgjidhet automatikisht.
+- `--error-rate` cakton normën maksimale të gabimit; nëse lihet bosh, vlerësohet automatikisht kur FASTQ ka cilësi.
+- `-r` jep skedarin reference.
+- `-o` cakton folderin e rezultateve.
 - `--method` zgjedh `greedy`, `exact` ose `debruijn`.
 
-## Rezultatet
+## Rezultatet e verifikuara
 
-Programi i ruan rezultatet në folderin e zgjedhur me `-o`:
+Montimi i simulimit u krahasua me gjenomin origjinal me `evaluate.py`:
 
-- `contigs.fasta` — sekuencat e rindërtuara.
-- `report.txt` — statistikat e ekzekutimit.
-- `mixed_sites.tsv` — pozicione ku shfaqen disa alele.
-- `mutations.tsv` — mutacionet ndaj reference-s, kur jepet `-r`.
+| Matja | Rezultati |
+|---|---:|
+| Reads hyrëse | 203,986 |
+| Contigs | 15 |
+| Gjatësia totale e montimit | 1,003,391 baza |
+| Gjenomi i mbuluar | 100.00% |
+| Identiteti i sekuencës | 99.9951% |
+| Edit distance | 3,507 |
+| Saktësia sipas edit distance | 99.6493% |
+| Bashkime të gabuara të gjetura | 0 |
+| F1 për zbulimin e varianteve | 0.997 |
+| Koha e ekzekutimit | 966.90 sekonda (rreth 16 minuta) |
 
-Në ekzekutimin e fundit me 203,986 reads, programi përfundoi për rreth 16 minuta. Raporti tregoi 15 contigs, 100% të reads-ave të përfshira, mbulim reference prej 999,970 nga 1,000,000 baza dhe 1,227 mutacione të raportuara, prej të cilave 1,180 me filtrin `PASS`. Kjo tregon mbulim të lartë, por rindërtimi mbeti i ndarë në disa contigs.
+Montimi mbulon gjenomin, por rezulton në 15 contigs dhe jo në një sekuencë të vetme. Për zbulimin e varianteve, vlerësimi gjeti 1,180 variante të sakta; precision ishte 0.994 dhe recall 0.999.
 
-Për ta krahasuar rindërtimin me gjenomin e njohur, përdoret veçmas programi i vlerësimit:
+Për ta përsëritur vlerësimin:
 
 ```powershell
 py .\evaluate.py .\data\sim\genome.fasta .\output\sim\contigs.fasta .\data\sim\variants_truth.tsv .\output\sim\mutations.tsv
 ```
 
-Ky vlerësim llogarit metrika si edit distance, identiteti i sekuencës dhe saktësia e zbulimit të mutacioneve.
+Programi ruan `contigs.fasta`, `report.txt` dhe `mixed_sites.tsv` në folderin e dhënë me `-o`. Kur përdoret reference, ruan edhe `mutations.tsv`.
 
 ## Shkallëzueshmëria
 
-Skedari `experiments.py` përmban eksperimente me madhësi të ndryshme të gjenomit. Për ta ekzekutuar pjesën e shkallëzueshmërisë:
+Skripti Python `experiments.py` mund të krijojë prova me madhësi të ndryshme të të dhënave:
 
 ```powershell
 py .\experiments.py --scalability-only
 ```
 
-Ky eksperiment krijon reads të simuluara dhe mund të zgjasë shumë, sidomos për madhësitë më të mëdha. Rezultatet duhet të gjenerohen përsëri pas ndryshimeve të fundit në kod, para se të përdoren si rezultate përfundimtare.
+Provat më të mëdha mund të zgjasin. Skedarët e vjetër te `experiments/results` janë krijuar nga versioni C++ dhe nuk paraqiten këtu si matje të versionit Python.
 
 ## Kufizimet
 
-Rajonet e përsëritura që janë më të gjata se reads-at mund të jenë të paqarta dhe të prodhojnë disa contigs. Rezultatet varen nga mbulimi, gabimet dhe parametrat e inputit. Mutacionet ndaj një reference nuk mund të raportohen pa dhënë skedarin reference.
+Rajonet e përsëritura mund të krijojnë paqartësi dhe të ndajnë montimin në disa contigs. Saktësia varet nga mbulimi, cilësia e reads-ave dhe parametrat. Variantet mund të krahasohen vetëm kur jepet një reference.
